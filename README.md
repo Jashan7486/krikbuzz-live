@@ -3,8 +3,8 @@
 Real-time cricket match centre: live score, ball-by-ball feed with reconnect
 replay, over predictions, leaderboard, moderated fan chat and match Q&A.
 
-**Live app:** ADD_VERCEL_URL  
-**API:** ADD_RENDER_URL/api/health
+**Live app:** https://krikbuzz-live-sigma-vert.vercel.app 
+**API:** https://krikbuzz-api-o8no.onrender.com
 
 React, Vite, Tailwind, Node, Express, `ws`, PostgreSQL, Prisma, JWT, bcrypt, Groq.
 See [ARCHITECTURE.md](ARCHITECTURE.md), [API](docs/API.md) and
@@ -13,8 +13,8 @@ See [ARCHITECTURE.md](ARCHITECTURE.md), [API](docs/API.md) and
 ## Test logins
 | Role | Email | Password |
 |---|---|---|
-| Fan | fan@krikbuzz.test | ADD_FAN_PASSWORD |
-| Admin | admin@krikbuzz.test | ADD_ADMIN_PASSWORD |
+| Fan | fan@krikbuzz.test | pagalhaitu |
+| Admin | admin@krikbuzz.test | pagalhaitu |
 
 ## Feature status
 | Feature | Status |
