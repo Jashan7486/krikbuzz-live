@@ -14,8 +14,8 @@ See [ARCHITECTURE.md](ARCHITECTURE.md), [API](docs/API.md) and
 ## Test logins
 | Role | Email | Password |
 |---|---|---|
-| Fan | fan@krikbuzz.test | pagalhaitu |
-| Admin | admin@krikbuzz.test | pagalhaitu |
+| Fan | fan@krikbuzz.test | 7486 |
+| Admin | admin@krikbuzz.test | 7486 |
 
 ## Feature status
 | Feature | Status |
