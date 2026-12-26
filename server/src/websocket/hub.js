@@ -17,12 +17,14 @@ const encode = (ball) => JSON.stringify({ type: 'ball', ...toPublicBall(ball) })
 const isOpen = (socket) => socket.readyState === socket.OPEN;
 
 export function createHub() {
-  // matchId -> { clients: socket -> last seq sent, cursor, queue }
+  // matchId -> { clients: socket -> last seq sent, waiting, cursor, queue }
   const rooms = new Map();
 
   function roomFor(matchId) {
     if (!rooms.has(matchId)) {
-      rooms.set(matchId, { clients: new Map(), cursor: 0, queue: Promise.resolve() });
+      rooms.set(matchId, {
+        clients: new Map(), waiting: [], cursor: 0, queue: Promise.resolve(),
+      });
     }
     return rooms.get(matchId);
   }
@@ -58,16 +60,47 @@ export function createHub() {
     socket.on('close', () => room.clients.delete(socket));
 
     // 1. Bulk replay outside the queue, so live fans are not held up
-    let last = await replay(socket, matchId, Math.min(since, match.lastSeq));
+    const from = Math.min(since, match.lastSeq);
+    const last = from < match.lastSeq ? await replay(socket, matchId, from) : from;
 
-    // 2. Final catch-up and subscribe, inside the queue. No broadcast can run
-    //    in between, so no ball can fall between replay and live delivery
-    await enqueue(room, async () => {
-      last = await replay(socket, matchId, last);
-      if (!isOpen(socket)) return;
-      if (room.clients.size === 0) room.cursor = last;
-      room.clients.set(socket, last);
-    });
+    // 2. Wait to be subscribed. Everyone waiting is handled by one queued task,
+    //    so many fans joining at once do not delay live balls one by one
+    room.waiting.push({ socket, last });
+    if (room.waiting.length === 1) {
+      enqueue(room, () => subscribeWaiting(room, matchId)).catch((error) => {
+        console.error('Subscribe failed:', error.message);
+      });
+    }
+  }
+
+  // Runs inside the queue: a final catch-up, then subscribe. No broadcast can
+  // run in between, so no ball can fall between replay and live delivery
+  async function subscribeWaiting(room, matchId) {
+    const joiners = room.waiting.splice(0);
+    try {
+      let after = Math.min(...joiners.map((j) => j.last));
+      let balls;
+      do {
+        balls = await ballsAfter(matchId, after);
+        for (const ball of balls) {
+          const message = encode(ball);
+          for (const joiner of joiners) {
+            if (ball.seq <= joiner.last || !isOpen(joiner.socket)) continue;
+            joiner.socket.send(message);
+            joiner.last = ball.seq;
+          }
+          after = ball.seq;
+        }
+      } while (balls.length === BATCH);
+    } catch (error) {
+      joiners.forEach(({ socket }) => socket.close(1011, 'Try again'));
+      throw error;
+    }
+    const open = joiners.filter((j) => isOpen(j.socket));
+    if (open.length && room.clients.size === 0) {
+      room.cursor = Math.min(...open.map((j) => j.last));
+    }
+    open.forEach((j) => room.clients.set(j.socket, j.last));
   }
 
   // Reads from the database instead of trusting the notification, so balls
