@@ -4,6 +4,7 @@ Real-time cricket match centre: live score, ball-by-ball feed with reconnect
 replay, over predictions, leaderboard, moderated fan chat and match Q&A.
 
 **Live app:** https://krikbuzz-live-sigma-vert.vercel.app 
+
 **API:** https://krikbuzz-api-o8no.onrender.com
 
 React, Vite, Tailwind, Node, Express, `ws`, PostgreSQL, Prisma, JWT, bcrypt, Groq.
