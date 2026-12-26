@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  FAN   @map("fan")
+  ADMIN @map("admin")
+}
+
+enum MatchStatus {
+  LIVE
+  COMPLETED
+}
+
+enum ExtraType {
+  NONE
+  WIDE
+  NO_BALL
+}
+
+enum Bucket {
+  ZERO_TO_FIVE @map("0-5")
+  SIX_TO_TEN   @map("6-10")
+  ELEVEN_PLUS  @map("11+")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  name         String
+  passwordHash String
+  role         Role          @default(FAN)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  predictions  Prediction[]
+  chatMessages ChatMessage[]
+}
+
+model Match {
+  id              String        @id
+  teamA           String
+  teamB           String
+  status          MatchStatus   @default(LIVE)
+  oversPerInnings Int           @default(20)
+  // The demo loops forever. Each replay of the match is a new "cycle".
+  cycle           Int           @default(1)
+  currentInnings  Int           @default(1)
+  // Last sequence number handed out. Never reset, even between cycles.
+  lastSeq         Int           @default(0)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  balls           Ball[]
+  predictions     Prediction[]
+  chatMessages    ChatMessage[]
+}
+
+model Ball {
+  id              String      @id @default(cuid())
+  matchId         String
+  seq             Int
+  cycle           Int
+  innings         Int
+  over            Int // 1-based
+  ballInOver      Int // 1 to 6. A wide or no-ball repeats the number
+  batsman         String
+  nonStriker      String
+  bowler          String
+  runs            Int // runs off the bat
+  extras          Int         @default(0)
+  extraType       ExtraType   @default(NONE)
+  isLegal         Boolean
+  isWicket        Boolean     @default(false)
+  dismissedPlayer String?
+  createdAt       DateTime    @default(now())
+  match           Match       @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  commentary      Commentary?
+
+  @@unique([matchId, seq])
+  @@index([matchId, cycle, innings, over])
+}
+
+model Commentary {
+  id        String   @id @default(cuid())
+  ballId    String   @unique
+  text      String
+  source    String   @default("template") // "ai" or "template"
+  createdAt DateTime @default(now())
+  ball      Ball     @relation(fields: [ballId], references: [id], onDelete: Cascade)
+}
+
+model Prediction {
+  id        String    @id @default(cuid())
+  userId    String
+  matchId   String
+  cycle     Int
+  innings   Int
+  over      Int
+  bucket    Bucket
+  points    Int? // null until the over is scored
+  scoredAt  DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  match     Match     @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, matchId, cycle, innings, over])
+  @@index([matchId, cycle, innings, over])
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  matchId   String
+  userId    String
+  text      String   @db.VarChar(300)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  match     Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@index([matchId, createdAt])
+  @@index([userId, createdAt])
+}

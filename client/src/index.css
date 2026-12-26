@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@theme {
+  --color-pitch: #0a1020;
+  --color-card: #131b2e;
+  --color-line: #26324d;
+  --color-muted: #9aa8c7;
+  --color-live: #39ff88;
+  --color-four: #4cc9f0;
+  --color-six: #ffc857;
+  --color-out: #ff6b7a;
+  --font-sans: "Barlow", system-ui, sans-serif;
+  --font-score: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+}
+
+body {
+  @apply min-h-screen bg-pitch font-sans text-white antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-live);
+  outline-offset: 2px;
+}
+
+@keyframes arrive {
+  from { transform: scale(0.4); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.arrive { animation: arrive 0.3s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .arrive { animation: none; }
+}
